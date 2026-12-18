@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AudioMosh — datamoshing audio nel browser</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>AUDIO<span>MOSH</span></h1>
+  <p>Datamoshing, loop ed effetti audio. L'elaborazione avviene nel tuo browser e i file non vengono inviati a nessun server.</p>
+</header>
+
+<main>
+  <!-- CARICAMENTO -->
+  <section id="load" class="panel">
+    <div id="drop" class="drop">
+      <input type="file" id="file" hidden>
+      <p class="big"><b>Trascina qui un file audio</b> oppure <button id="pick" class="btn accent">Scegli file</button></p>
+      <p class="hint">WAV, MP3, OGG, FLAC, M4A… (dipende dal browser)</p>
+      <div class="raw">
+        <label><input type="checkbox" id="rawMode"> Importa come <b>dati grezzi (RAW)</b>: qualsiasi file (immagini, PDF, programmi…) diventa suono</label>
+        <div id="rawOpts" class="rawopts">
+          <label>Formato <select id="rawFormat">
+            <option value="u8">8-bit unsigned</option>
+            <option value="s8">8-bit signed</option>
+            <option value="s16">16-bit signed LE</option>
+          </select></label>
+          <label>Canali <select id="rawCh"><option>1</option><option>2</option></select></label>
+          <label>Sample rate <select id="rawSr">
+            <option>8000</option><option>11025</option><option>22050</option><option selected>44100</option><option>48000</option>
+          </select></label>
+        </div>
+      </div>
+    </div>
+    <div id="library" class="library" hidden>
+      <h2>Libreria del sito</h2>
+      <p class="hint">File presenti nella cartella <code>audio/</code> del repository.</p>
+      <div class="row">
+        <select id="libSelect"></select>
+        <button id="libLoad" class="btn">Carica</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDITOR -->
+  <section id="editor" class="panel" hidden>
+    <div class="fileinfo">
+      <span id="fname">—</span>
+      <span id="finfo" class="muted"></span>
+    </div>
+    <div class="wavewrap">
+      <canvas id="wave"></canvas>
+    </div>
+    <input type="range" id="scroll" min="0" max="1000" value="0" class="scroll" title="Scorri la vista">
+
+    <div class="toolbar">
+      <div class="grp">
+        <button id="btnPlay" class="btn accent" title="Play/Pausa (Spazio)">▶ Play</button>
+        <button id="btnStop" class="btn" title="Stop">■</button>
+        <button id="btnLoop" class="btn toggle" title="Riproduci in loop la selezione (L)">⟳ Loop</button>
+        <span id="time" class="mono">0:00.000 / 0:00.000</span>
+      </div>
+      <div class="grp">
+        <button id="zIn" class="btn" title="Zoom avanti (rotella)">＋</button>
+        <button id="zOut" class="btn" title="Zoom indietro">－</button>
+        <button id="zFit" class="btn" title="Mostra tutto">Tutto</button>
+        <button id="zSel" class="btn" title="Zoom sulla selezione">Zoom sel.</button>
+      </div>
+      <div class="grp">
+        <button id="btnUndo" class="btn" title="Annulla (Ctrl+Z)">↶ Annulla</button>
+        <button id="btnRedo" class="btn" title="Ripeti (Ctrl+Y)">↷ Ripeti</button>
+      </div>
+    </div>
+
+    <div class="toolbar selbar">
+      <div class="grp">
+        <span class="lbl">Selezione</span>
+        <span id="selInfo" class="mono muted">nessuna (gli effetti agiscono su tutto il file)</span>
+      </div>
+      <div class="grp">
+        <button id="sAll" class="btn sm">Seleziona tutto</button>
+        <button id="sNone" class="btn sm">Deseleziona</button>
+        <button id="sCrop" class="btn sm">Ritaglia</button>
+        <button id="sDel" class="btn sm">Elimina</button>
+        <button id="sSil" class="btn sm">Silenzio</button>
+        <button id="sCopy" class="btn sm" title="Copia la selezione">Copia</button>
+        <button id="sPaste" class="btn sm" title="Incolla al cursore / al posto della selezione">Incolla</button>
+      </div>
+    </div>
+    <p class="hint">Trascina sulla forma d'onda per selezionare, clic per posizionare il cursore, rotella per lo zoom, Shift+rotella per scorrere.</p>
+  </section>
+
+  <!-- EFFETTI -->
+  <section id="fx" class="panel" hidden>
+    <div class="fxhead">
+      <div id="tabs" class="tabs"></div>
+      <button id="btnRandom" class="btn accent glitch" title="Applica una catena casuale di effetti datamosh">🎲 Mosh casuale</button>
+    </div>
+    <div id="cards" class="cards"></div>
+  </section>
+
+  <!-- ESPORTA -->
+  <section id="export" class="panel" hidden>
+    <h2>Esporta</h2>
+    <div class="row wrap">
+      <label>Nome file <input type="text" id="outName" value="mosh"></label>
+      <label>Formato <select id="outFmt">
+        <option value="s16">WAV 16-bit</option>
+        <option value="s24">WAV 24-bit</option>
+        <option value="f32">WAV 32-bit float</option>
+        <option value="u8">WAV 8-bit</option>
+      </select></label>
+      <label><input type="checkbox" id="outSel"> Solo selezione</label>
+      <label><input type="checkbox" id="outNorm"> Normalizza</label>
+      <button id="btnExport" class="btn accent">⬇ Scarica</button>
+    </div>
+  </section>
+</main>
+
+<footer>AudioMosh: Web Audio API, nessuna dipendenza esterna.</footer>
+
+<div id="busy"><div class="box">Elaborazione…</div></div>
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
