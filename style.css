@@ -98,3 +98,75 @@ label { display: inline-flex; align-items: center; gap: 6px; }
   h1 { font-size: 32px; }
   .wavewrap { height: 170px; }
 }
+
+/* ---------------------------------------------------------------- SCHEDE */
+.tabhide { display: none !important; }
+.nav { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 18px; }
+.nav button {
+  background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; transition: .15s;
+}
+.nav button:hover { color: var(--text); border-color: var(--accent2); }
+.nav button.on { color: #fff; background: linear-gradient(90deg, rgba(255,46,136,.25), rgba(46,242,255,.15)); border-color: var(--accent); }
+.intro { color: var(--muted); font-size: 14px; margin: 0 0 14px; max-width: 900px; }
+.intro b { color: var(--text); }
+.warn { background: rgba(255, 46, 136, .08); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; }
+.short { width: 90px; }
+.tiny { width: 56px; }
+label.sm { font-size: 13px; }
+label.sm input[type=number] { width: 64px; }
+
+/* ----------------------------------------------------------- MULTITRACCIA */
+.mtpanel.over { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 46, 136, .25); }
+.mt-top { margin-top: 0; }
+.lcd { display: inline-flex; gap: 12px; background: #07070a; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; margin-left: 6px; }
+.lcd #mtTime { color: var(--accent2); min-width: 80px; }
+.lcd #mtBar { color: var(--accent); min-width: 34px; }
+.clipbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; padding: 8px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.clipbar .grp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.clipbar #mtClipName { font-weight: 400; color: var(--text); font-size: 12.5px; min-width: 160px; }
+.clipbar select { max-width: 190px; }
+.timeline { display: grid; grid-template-columns: 200px 1fr; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #09090d; }
+.heads { border-right: 1px solid var(--line); background: var(--panel2); }
+.heads .ruler-sp { height: 26px; border-bottom: 1px solid var(--line); background: #16161f; }
+.head { height: 84px; padding: 5px 8px 5px 12px; display: flex; flex-direction: column; justify-content: space-between; border-bottom: 1px solid var(--line); position: relative; }
+.head::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tc); }
+.head.addhead { justify-content: center; align-items: flex-start; border-bottom: none; }
+.head.addhead::before { display: none; }
+.hrow { display: flex; gap: 4px; align-items: center; }
+.hrow input[type=range] { flex: 1; min-width: 0; accent-color: var(--tc); height: 16px; }
+.tname { flex: 1; min-width: 0; color: var(--text) !important; background: transparent !important; border: 1px solid transparent !important; padding: 2px 4px !important; font-weight: 600; font-size: 13px !important; }
+.tname:hover, .tname:focus { border-color: var(--line) !important; background: var(--bg) !important; }
+.ib { background: var(--bg); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; font: 600 11px/1 system-ui, sans-serif; padding: 4px 6px; cursor: pointer; min-width: 22px; }
+.ib:hover { color: var(--text); border-color: var(--accent2); }
+.ib.m.on { background: #ffd23f; color: #000; border-color: #ffd23f; }
+.ib.s.on { background: var(--accent2); color: #000; border-color: var(--accent2); }
+.ib.del:hover { border-color: var(--accent); color: var(--accent); }
+.pl { font-size: 10px; color: var(--muted); }
+.lanes { position: relative; min-width: 0; }
+#mtCanvas { display: block; width: 100%; touch-action: none; }
+
+/* -------------------------------------------------- CROSS-MOSH E STEM */
+.xgrid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-bottom: 14px; }
+.src { display: flex; gap: 12px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.src select { width: 100%; margin-top: 4px; }
+.src > div { flex: 1; min-width: 0; }
+.tag { font: 800 22px/1 var(--mono); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; flex: none; }
+.srcA .tag { background: var(--accent2); color: #000; }
+.srcB .tag { background: var(--accent); color: #fff; }
+.srclbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 22px; margin: 12px 0; padding: 14px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; }
+.pgrid:empty { display: none; }
+.actionsrow { margin-top: 6px; }
+.stlist { display: grid; gap: 8px; margin-top: 16px; }
+.stlist:empty { display: none; }
+.strow { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--tc); border-radius: 8px; padding: 8px 12px; }
+.strow .stname { font-weight: 700; min-width: 110px; }
+.strow .grp { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.linkbar { background: rgba(46, 242, 255, .08); border: 1px solid var(--accent2); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+@media (max-width: 700px) {
+  .timeline { grid-template-columns: 150px 1fr; }
+  .xgrid { grid-template-columns: 1fr; }
+  #xSwap { justify-self: center; }
+}

@@ -84,36 +84,7 @@ function fadeEdges(a, s, e, f) {
   }
 }
 
-/* -------------------------------------------------------------------- FFT */
-function fft(re, im, inv) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      let t = re[i]; re[i] = re[j]; re[j] = t;
-      t = im[i]; im[i] = im[j]; im[j] = t;
-    }
-  }
-  for (let size = 2; size <= n; size <<= 1) {
-    const half = size >> 1, ang = ((inv ? 2 : -2) * Math.PI) / size;
-    const wr = Math.cos(ang), wi = Math.sin(ang);
-    for (let i = 0; i < n; i += size) {
-      let cr = 1, ci = 0;
-      for (let j = 0; j < half; j++) {
-        const a = i + j, b = a + half;
-        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
-        re[b] = re[a] - tr; im[b] = im[a] - ti;
-        re[a] += tr; im[a] += ti;
-        const t = cr * wr - ci * wi;
-        ci = cr * wi + ci * wr;
-        cr = t;
-      }
-    }
-  }
-  if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
-}
+const fft = DSP.fft; // FFT condivisa (dsp.js)
 
 /* Elaborazione STFT generica: proc(mag, ph, half, frameIndex, state) modifica mag/ph in place */
 function stft(c, N, proc) {
@@ -725,12 +696,15 @@ function splice(a, b, out, keepSel = true) {
   if (keepSel && hasSel()) S.sel = [a, a + out[0].length];
 }
 
-async function busy(fn) {
-  $('#busy').classList.add('on');
+function showBusy(label = 'Elaborazione…') { $('#busy .box').textContent = label; $('#busy').classList.add('on'); }
+function setBusyProgress(label, p) { $('#busy .box').textContent = `${label} ${Math.round(clamp(p, 0, 1) * 100)}%`; }
+function hideBusy() { $('#busy').classList.remove('on'); }
+async function busy(fn, label) {
+  showBusy(label);
   await sleep(30);
   try { return await fn(); }
   catch (e) { console.error(e); toast('Errore: ' + e.message, true); }
-  finally { $('#busy').classList.remove('on'); }
+  finally { hideBusy(); }
 }
 
 async function applyChain(steps, label) {
@@ -791,6 +765,7 @@ function buildFx() {
     const card = document.createElement('div');
     card.className = 'card';
     card.dataset.g = eff.g;
+    card.dataset.id = eff.id;
     card.hidden = eff.g !== 'mosh';
     card.innerHTML = `<h3>${eff.name}</h3><p>${eff.desc}</p>`;
     for (const d of eff.p) {
@@ -840,32 +815,38 @@ function randomMosh() {
 }
 
 /* ------------------------------------------------------------ CARICAMENTO */
+/* Decodifica un file (audio o RAW). Restituisce { ch, sr } */
+async function decodeFile(ab, forceRaw = $('#rawMode').checked) {
+  if (forceRaw) return rawImport(ab);
+  try {
+    const buf = await audioCtx().decodeAudioData(ab.slice(0));
+    return { ch: Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i).slice()), sr: buf.sampleRate };
+  } catch (e) {
+    toast('Formato audio non riconosciuto: importato come dati RAW', true);
+    return rawImport(ab);
+  }
+}
 async function loadData(ab, name) {
   await busy(async () => {
-    let ch, sr;
-    if ($('#rawMode').checked) ({ ch, sr } = rawImport(ab));
-    else {
-      try {
-        const buf = await audioCtx().decodeAudioData(ab.slice(0));
-        ch = Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i).slice());
-        sr = buf.sampleRate;
-      } catch (e) {
-        ({ ch, sr } = rawImport(ab));
-        toast('Formato audio non riconosciuto: importato come dati RAW', true);
-      }
-    }
-    if (!ch[0].length) throw new Error('file vuoto');
-    stop();
-    S.ch = ch; S.sr = sr;
-    S.name = name.replace(/\.[^.]+$/, '') || 'audio';
-    S.sel = [0, 0]; S.cursor = 0; S.undo = []; S.redo = [];
-    S.view = [0, len()];
-    $('#outName').value = S.name + '_mosh';
-    ['#editor', '#fx', '#export'].forEach(s => ($(s).hidden = false));
-    resize();
-    changed();
+    const { ch, sr } = await decodeFile(ab);
+    loadChannels(ch, sr, name);
     toast('Caricato: ' + name);
   });
+}
+/* Carica dei canali nell'editor. link = { trackId, clipId } se arrivano da una clip della multitraccia */
+function loadChannels(ch, sr, name, link = null) {
+  if (!ch[0] || !ch[0].length) throw new Error('audio vuoto');
+  stop();
+  S.ch = ch; S.sr = sr;
+  S.name = name.replace(/\.[^.]+$/, '') || 'audio';
+  S.sel = [0, 0]; S.cursor = 0; S.undo = []; S.redo = [];
+  S.view = [0, len()];
+  S.link = link;
+  $('#outName').value = S.name + '_mosh';
+  ['#editor', '#fx', '#export'].forEach(s => ($(s).hidden = false));
+  resize();
+  changed();
+  document.dispatchEvent(new CustomEvent('editorload'));
 }
 function rawImport(ab) {
   const fmt = $('#rawFormat').value, nc = +$('#rawCh').value, sr = +$('#rawSr').value;
@@ -907,6 +888,8 @@ async function loadLibrary() {
   const sel = $('#libSelect');
   sel.innerHTML = files.map(f => `<option value="${encodeURIComponent(f)}">${f.replace(/</g, '&lt;')}</option>`).join('');
   $('#library').hidden = false;
+  window.LIB_FILES = files;
+  document.dispatchEvent(new CustomEvent('library', { detail: files }));
   $('#libLoad').onclick = async () => {
     const f = sel.value, name = decodeURIComponent(f);
     try {
@@ -930,6 +913,7 @@ function play(fromSample) {
   if (!S.ch) return;
   const ctx = audioCtx();
   ctx.resume();
+  stopOthers('editor');
   stopSource();
   const src = ctx.createBufferSource();
   src.buffer = getABuf();
@@ -1205,15 +1189,37 @@ function toast(msg, err = false) {
   toastT = setTimeout(() => t.classList.remove('on'), err ? 4000 : 2200);
 }
 
+/* ----------------------------------------------------------------- SCHEDE */
+const currentTab = () => document.body.dataset.tab || 'editor';
+function showTab(tab) {
+  document.body.dataset.tab = tab;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('[data-panel]').forEach(el => el.classList.toggle('tabhide', el.dataset.panel !== tab));
+  if (tab === 'editor' && S.ch) resize();
+  document.dispatchEvent(new CustomEvent('tabchange', { detail: tab }));
+}
+/* Ferma gli altri lettori quando ne parte uno */
+function stopOthers(who) {
+  if (who !== 'editor' && S.player) pause();
+  if (who !== 'mt' && typeof mtStop === 'function') mtStop();
+  if (who !== 'preview' && typeof previewStop === 'function') previewStop();
+}
+
 /* --------------------------------------------------------- COLLEGAMENTI UI */
 function init() {
   buildFx();
+  document.querySelectorAll('#nav button').forEach(b => (b.onclick = () => showTab(b.dataset.tab)));
+  showTab('editor');
   const fileIn = $('#file'), drop = $('#drop');
   $('#pick').onclick = () => fileIn.click();
   fileIn.onchange = async () => { const f = fileIn.files[0]; if (f) await loadData(await f.arrayBuffer(), f.name); fileIn.value = ''; };
   ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || !e.relatedTarget) drop.classList.remove('over'); }));
-  document.addEventListener('drop', async e => { const f = e.dataTransfer.files[0]; if (f) await loadData(await f.arrayBuffer(), f.name); });
+  document.addEventListener('drop', async e => {
+    if (currentTab() === 'mt') return; // la multitraccia gestisce i propri drop
+    const f = e.dataTransfer.files[0];
+    if (f) { showTab('editor'); await loadData(await f.arrayBuffer(), f.name); }
+  });
   $('#rawMode').onchange = e => $('#rawOpts').classList.toggle('on', e.target.checked);
 
   $('#btnPlay').onclick = () => (S.player ? pause() : play());
@@ -1245,6 +1251,7 @@ function init() {
   $('#btnExport').onclick = exportWav;
 
   document.addEventListener('keydown', e => {
+    if (currentTab() !== 'editor') return;
     if (!S.ch || e.target.matches('input[type=text], input[type=number], select, textarea')) return;
     const mod = e.ctrlKey || e.metaKey;
     if (e.code === 'Space') { e.preventDefault(); S.player ? pause() : play(); }

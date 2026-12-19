@@ -9,12 +9,18 @@
 <body>
 <header>
   <h1>AUDIO<span>MOSH</span></h1>
-  <p>Datamoshing, loop ed effetti audio. L'elaborazione avviene nel tuo browser e i file non vengono inviati a nessun server.</p>
+  <p>Datamoshing, multitraccia, cross-mosh e stem splitter. L'elaborazione avviene nel tuo browser e i file non vengono inviati a nessun server.</p>
+  <nav id="nav" class="nav">
+    <button data-tab="editor">🎛 Editor</button>
+    <button data-tab="mt">🎚 Multitraccia</button>
+    <button data-tab="xmosh">⧉ Cross-mosh</button>
+    <button data-tab="stems">✂ Stem splitter</button>
+  </nav>
 </header>
 
 <main>
   <!-- CARICAMENTO -->
-  <section id="load" class="panel">
+  <section id="load" class="panel" data-panel="editor">
     <div id="drop" class="drop">
       <input type="file" id="file" hidden>
       <p class="big"><b>Trascina qui un file audio</b> oppure <button id="pick" class="btn accent">Scegli file</button></p>
@@ -45,10 +51,15 @@
   </section>
 
   <!-- EDITOR -->
-  <section id="editor" class="panel" hidden>
+  <section id="editor" class="panel" data-panel="editor" hidden>
     <div class="fileinfo">
       <span id="fname">—</span>
       <span id="finfo" class="muted"></span>
+    </div>
+    <div id="linkBar" class="linkbar" hidden>
+      ✎ Stai modificando la clip <b id="linkName"></b>. Applica gli effetti, poi
+      <button id="linkSave" class="btn sm accent">↩ Salva nella clip</button>
+      <button id="linkDrop" class="btn sm">Scollega</button>
     </div>
     <div class="wavewrap">
       <canvas id="wave"></canvas>
@@ -71,6 +82,7 @@
       <div class="grp">
         <button id="btnUndo" class="btn" title="Annulla (Ctrl+Z)">↶ Annulla</button>
         <button id="btnRedo" class="btn" title="Ripeti (Ctrl+Y)">↷ Ripeti</button>
+        <button id="toMt" class="btn" title="Aggiunge l'audio (o la selezione) come nuova traccia nella multitraccia">⇢ Multitraccia</button>
       </div>
     </div>
 
@@ -93,7 +105,7 @@
   </section>
 
   <!-- EFFETTI -->
-  <section id="fx" class="panel" hidden>
+  <section id="fx" class="panel" data-panel="editor" hidden>
     <div class="fxhead">
       <div id="tabs" class="tabs"></div>
       <button id="btnRandom" class="btn accent glitch" title="Applica una catena casuale di effetti datamosh">🎲 Mosh casuale</button>
@@ -102,7 +114,7 @@
   </section>
 
   <!-- ESPORTA -->
-  <section id="export" class="panel" hidden>
+  <section id="export" class="panel" data-panel="editor" hidden>
     <h2>Esporta</h2>
     <div class="row wrap">
       <label>Nome file <input type="text" id="outName" value="mosh"></label>
@@ -117,6 +129,116 @@
       <button id="btnExport" class="btn accent">⬇ Scarica</button>
     </div>
   </section>
+
+  <!-- MULTITRACCIA -->
+  <section id="mt" class="panel mtpanel" data-panel="mt">
+    <div class="toolbar mt-top">
+      <div class="grp">
+        <button id="mtPlay" class="btn accent" title="Play/Pausa (Spazio)">▶ Play</button>
+        <button id="mtStopBtn" class="btn" title="Stop">■</button>
+        <button id="mtHome" class="btn" title="Torna all'inizio (Invio)">⏮</button>
+        <button id="mtCycle" class="btn toggle" title="Ciclo (C). Trascina sul righello per definire la regione.">⟳ Ciclo</button>
+        <span class="lcd"><span id="mtTime" class="mono">0:00.000</span><span id="mtBar" class="mono">1.1</span></span>
+      </div>
+      <div class="grp">
+        <label class="sm">BPM <input type="number" id="mtBpm" value="120" min="30" max="300"></label>
+        <label class="sm">Griglia <select id="mtSnap">
+          <option value="0">Off</option><option value="1">Battuta</option><option value="4" selected>1/4</option><option value="8">1/8</option><option value="16">1/16</option>
+        </select></label>
+        <button id="mtZOut" class="btn" title="Zoom indietro (Ctrl+rotella)">－</button>
+        <button id="mtZIn" class="btn" title="Zoom avanti (Ctrl+rotella)">＋</button>
+        <button id="mtZFit" class="btn" title="Mostra tutto il progetto">Tutto</button>
+      </div>
+      <div class="grp">
+        <button id="mtUndo" class="btn" title="Annulla (Ctrl+Z)">↶</button>
+        <button id="mtRedo" class="btn" title="Ripeti (Ctrl+Y)">↷</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="grp">
+        <button id="mtAddTrack" class="btn">＋ Traccia</button>
+        <button id="mtImport" class="btn accent">📂 Importa file…</button>
+        <input type="file" id="mtFile" multiple hidden>
+        <span id="mtLib" class="grp" hidden><select id="mtLibSel"></select><button id="mtLibAdd" class="btn sm">Inserisci dalla libreria</button></span>
+        <button id="mtFromEditor" class="btn" title="Inserisce l'audio dell'editor (o la selezione) al playhead">⇣ Dall'editor</button>
+      </div>
+      <div class="grp">
+        <button id="mtBounceEd" class="btn" title="Unisce il mix e lo apre nell'editor per moshare tutto">Mix → Editor</button>
+        <button id="mtBounceTr" class="btn" title="Unisce il mix su una nuova traccia">Mix → traccia</button>
+        <input type="text" id="mtName" value="mix" class="short" title="Nome del file">
+        <select id="mtFmt"><option value="s16">WAV 16</option><option value="s24">WAV 24</option><option value="f32">WAV 32f</option></select>
+        <button id="mtExport" class="btn accent">⬇ Esporta mix</button>
+      </div>
+    </div>
+    <div id="mtClipBar" class="clipbar">
+      <span class="lbl">Clip</span> <b id="mtClipName" class="mono"></b>
+      <div class="grp">
+        <button id="cEdit" class="btn sm" title="Apre la clip nell'editor con tutti gli effetti (anche doppio clic)">✎ Modifica nell'editor</button>
+        <button id="cMosh" class="btn sm accent" title="Catena casuale di effetti datamosh">🎲 Mosh</button>
+        <select id="cFx" title="Effetto (usa i parametri impostati nella scheda Editor)"></select>
+        <button id="cFxApply" class="btn sm">Applica</button>
+      </div>
+      <div class="grp">
+        <button id="cSplit" class="btn sm" title="Divide al playhead (Ctrl+T)">✂ Dividi</button>
+        <button id="cDup" class="btn sm" title="Duplica (Ctrl+D). Alt+trascina copia la clip.">Duplica</button>
+        <input type="number" id="cRepN" value="4" min="2" max="64" class="tiny" title="Numero di ripetizioni">
+        <button id="cRep" class="btn sm" title="Ripete la clip di seguito">↻ Loop ×</button>
+        <button id="cRev" class="btn sm">⇄ Reverse</button>
+        <button id="cDel" class="btn sm" title="Elimina (Canc)">✕</button>
+      </div>
+    </div>
+    <div class="timeline">
+      <div id="mtHeads" class="heads"></div>
+      <div class="lanes"><canvas id="mtCanvas"></canvas></div>
+    </div>
+    <input type="range" id="mtScroll" class="scroll" min="0" max="1000" value="0" title="Scorri la timeline">
+    <p id="mtEmpty" class="hint">Trascina uno o più file audio sulla timeline (ogni file diventa una traccia), oppure usa <b>Importa file…</b>.</p>
+    <p class="hint">Trascina le clip per spostarle, anche su un'altra traccia. Trascina i bordi per accorciarle e Alt+trascina per copiarle. Doppio clic per moshare una clip nell'editor. Trascina sul righello per creare un ciclo. Ctrl+rotella per lo zoom, Shift+rotella per scorrere.</p>
+  </section>
+
+  <!-- CROSS-MOSH -->
+  <section id="xmosh" class="panel" data-panel="xmosh">
+    <h2>Cross-mosh tra tracce</h2>
+    <p class="intro">Nel video compresso un <b>I-frame</b> è un'immagine completa e i <b>P-frame</b> contengono solo il movimento rispetto al frame precedente.
+      Il datamoshing elimina gli I-frame, così il movimento di una clip finisce applicato all'immagine di un'altra.
+      Qui succede lo stesso con l'audio: lo spettro di <b>A</b> fa da immagine e le variazioni frame per frame dello spettro di <b>B</b> fanno da movimento.</p>
+    <p id="xNone" class="warn" hidden>Nessuna sorgente: importa dei file nella <b>Multitraccia</b> oppure carica un audio nell'<b>Editor</b>.</p>
+    <div class="xgrid">
+      <div class="src srcA"><span class="tag">A</span><div><div id="xLblA" class="srclbl"></div><select id="xA"></select></div></div>
+      <button id="xSwap" class="btn" title="Scambia A e B">⇄</button>
+      <div class="src srcB"><span class="tag">B</span><div><div id="xLblB" class="srclbl"></div><select id="xB"></select></div></div>
+    </div>
+    <div class="row wrap"><label>Modalità <select id="xMode"></select></label></div>
+    <p id="xDesc" class="hint"></p>
+    <div id="xParams" class="pgrid"></div>
+    <div class="row wrap actionsrow">
+      <label>Risultato in <select id="xDest"><option value="track">una nuova traccia</option><option value="editor">editor</option></select></label>
+      <label><input type="checkbox" id="xMute" checked> Silenzia le tracce sorgente</label>
+      <button id="xGo" class="btn accent glitch">⧉ Mosh!</button>
+      <button id="xPrev" class="btn" disabled>▶ Ascolta risultato</button>
+    </div>
+  </section>
+
+  <!-- STEM SPLITTER -->
+  <section id="stems" class="panel" data-panel="stems">
+    <h2>Stem splitter</h2>
+    <p class="intro">Separa un brano in stem con tecniche DSP che girano nel browser, senza intelligenza artificiale:
+      <b>HPSS</b> (separazione armonico/percussivo), <b>analisi stereo</b> per isolare ciò che sta al centro (di solito la voce) e filtri per il basso.
+      I risultati sono approssimativi, ma funzionano bene come materiale da moshare. La voce si separa molto meglio da un mix stereo.
+      Gli stem sommati ricostruiscono l'originale.</p>
+    <p id="stNone" class="warn" hidden>Nessuna sorgente: importa dei file nella <b>Multitraccia</b> oppure carica un audio nell'<b>Editor</b>.</p>
+    <div class="row wrap">
+      <label>Sorgente <select id="stSrc"></select></label>
+      <label>Separazione <select id="stMode"></select></label>
+    </div>
+    <div id="stParams" class="pgrid"></div>
+    <div class="row wrap actionsrow">
+      <label><input type="checkbox" id="stAuto" checked> Aggiungi gli stem come tracce</label>
+      <label><input type="checkbox" id="stMuteSrc" checked> Silenzia la traccia originale</label>
+      <button id="stGo" class="btn accent">✂ Separa</button>
+    </div>
+    <div id="stResults" class="stlist"></div>
+  </section>
 </main>
 
 <footer>AudioMosh: Web Audio API, nessuna dipendenza esterna.</footer>
@@ -124,6 +246,9 @@
 <div id="busy"><div class="box">Elaborazione…</div></div>
 <div id="toast"></div>
 
+<script src="dsp.js"></script>
 <script src="app.js"></script>
+<script src="multitrack.js"></script>
+<script src="studio.js"></script>
 </body>
 </html>
